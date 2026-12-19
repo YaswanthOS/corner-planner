@@ -174,6 +174,19 @@ def test_outside_check_gives_the_defence_more_of_the_box_when_it_steps_in():
     assert b < a
 
 
+def test_marking_everyone_gives_each_attacker_one_marker_and_moves_nobody_else():
+    from cornerplan import validate
+    pl, s = _toy_planner(), _toy_setup()
+    plan = pl.mark_everyone(s)
+    d = plan.defenders
+    markers, rest = d[d.role == "man"], d[d.role != "man"]
+    assert sorted(markers.marks) == [0, 1, 2, 3, 4] and (own_gaps(s, plan) <= M.CELL).all()
+    assert (rest.x == rest.x0).all() and (rest.y == rest.y0).all()
+    # the map in the GIF is the same one the outside check averages
+    zones = validate.outside_check(s, d, np.ones(len(M.GRID)), n_placebo=1)["plan"]
+    assert np.isclose(validate.control_map(s, plan)[validate.ZONES["penalty_box"]].mean(), zones["penalty_box"])
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

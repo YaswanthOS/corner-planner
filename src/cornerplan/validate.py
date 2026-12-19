@@ -269,6 +269,24 @@ def _zones(pc: np.ndarray, landing: np.ndarray) -> dict:
     return {k: float((landing * pc).sum() / landing.sum()) if m is None else float(pc[m].mean()) for k, m in ZONES.items()}
 
 
+def control_map(setup: pd.DataFrame, plan=None) -> np.ndarray:
+    # the attack's share of every grid cell in Shaw's model, at the kick or with the plan (who moves: see outside_check)
+    attackers, defenders = split(setup)
+    att_xy, att_vel = attackers[["x", "y"]].values.astype(float), attackers[["vx", "vy"]].values.astype(float)
+    if plan is None:
+        def_xy, def_vel = defenders[["x", "y"]].values.astype(float), defenders[["vx", "vy"]].values.astype(float)
+        keeper = defenders.is_gk.values.astype(bool)
+        on_a_man = np.hypot(def_xy[:, None, 0] - att_xy[None, :, 0], def_xy[:, None, 1] - att_xy[None, :, 1]).min(1) <= 1.5
+        def_vel = np.where((on_a_man | keeper)[:, None], def_vel, 0.0)
+    else:
+        d, vel = plan.defenders, setup.set_index("player_id")[["vx", "vy"]].astype(float)
+        def_xy, keeper, def_vel = d[["x", "y"]].values.astype(float), (d.role == "keeper").values, np.zeros((len(d), 2))
+        for i, r in enumerate(d.itertuples()):
+            if r.role in ("man", "keeper", "up"):
+                def_vel[i] = vel.loc[r.marks if r.role == "man" else r.player_id]
+    return shaw_control(att_xy, att_vel, def_xy, def_vel, keeper)
+
+
 def outside_check(setup: pd.DataFrame, defenders: pd.DataFrame, landing: np.ndarray, n_placebo: int = 20, seed: int = 0) -> dict:
     """Shaw's pitch control (nothing of ours in it) for the team's set-up, the plan, and random moves as long as the plan's.
 

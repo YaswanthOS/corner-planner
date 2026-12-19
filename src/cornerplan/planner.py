@@ -439,6 +439,29 @@ class Planner:
                     objective=best[0] if n_free else e_plan, goals_actual=team_goals, goals_plan=g1)
 
 
+    def mark_everyone(self, setup: pd.DataFrame) -> Plan:
+        """The simple answer to free attackers, to compare the planner with: every attacker around the box gets a marker.
+
+        an exact assignment, so the defenders move as little as possible in total. anyone left over stays where he was."""
+        attackers, defence = split(setup)
+        attackers, dials = attackers[~attackers.is_gk & (attackers.x >= M.AREA_X0)], own_split(setup)
+        role = np.where(defence.is_gk, "keeper", np.where(defence.x < M.AREA_X0, "up", "stay"))
+        d = pd.DataFrame(dict(player_id=defence.player_id.values, name=defence.name.values, role=role, x0=defence.x.values.astype(float),
+                              y0=defence.y.values.astype(float), x=defence.x.values.astype(float), y=defence.y.values.astype(float), marks=None))
+        can_mark, mark_at = np.flatnonzero(role == "stay"), self.mark_spots(attackers[["x", "y"]].values.astype(float))
+        walk = np.hypot(d.x0.values[can_mark][:, None] - mark_at[None, :, 0], d.y0.values[can_mark][:, None] - mark_at[None, :, 1])
+        for i, j in zip(*linear_sum_assignment(walk)):
+            d.loc[can_mark[i], ["role", "x", "y", "marks"]] = ["man", mark_at[j, 0], mark_at[j, 1], attackers.player_id.values[j]]
+        vel = setup.set_index("player_id")[["vx", "vy"]].astype(float)
+        moves_with = [r.marks if r.role == "man" else r.player_id for r in d.itertuples()]      # a marker runs with his man
+        v = np.where((d.role == "stay").values[:, None], 0.0, vel.loc[moves_with].values)
+        rec = pd.concat([setup[setup.side == "att"][["player_id", "side", "is_gk", "x", "y", "vx", "vy"]],
+                         pd.DataFrame(dict(side="def", is_gk=(d.role == "keeper").values, x=d.x.values.astype(float),
+                                           y=d.y.values.astype(float), vx=v[:, 0], vy=v[:, 1]))], ignore_index=True)
+        before, after = self.goals(setup, dials), self.goals(rec, dials, set(d.marks.dropna()))
+        return Plan(defenders=d, danger_actual=before["danger"], danger_plan=after["danger"], threats=self.threats(setup, dials),
+                    goals_actual=before, goals_plan=after)
+
     def _search_cmaes(self, energy, A, A_start, Ta, dials, x0, y0, budget, rng, best):
         """CMA-ES over the same energy as the annealer. Each front-line size from ``line_min`` to LINE_MAX is its own
         continuous search (line players move along the line, the rest anywhere in the cover area), started from the

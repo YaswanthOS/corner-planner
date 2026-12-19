@@ -54,7 +54,8 @@ def main(argv=None):
         if len(hit) != 1:
             ap.error(f"--main-threat must match one of: {', '.join(att.name)}")
         dials = replace(dials, main_threat=int(hit.player_id.iloc[0]))
-    plan = Planner.load().plan(setup, dials)
+    planner = Planner.load()
+    plan = planner.plan(setup, dials)
     d = plan.defenders[plan.defenders.role != "up"]
     marks = setup.set_index("player_id").name
     print(f"\nCorner {a.corner}: attackers left free {len(viz.free_ids(setup))} -> {len(viz.free_ids(setup, plan))}")
@@ -64,7 +65,7 @@ def main(argv=None):
     os.makedirs(a.out, exist_ok=True)
     stem = os.path.join(a.out, f"corner_{a.match}_{a.corner}")
     viz.corner_figure(setup, plan, f"{names[r.defending_team]} defending a corner", f"{stem}.png")
-    viz.corner_animation(setup, plan, f"{stem}.gif")
+    viz.corner_animation(setup, plan, f"{stem}.gif", planner.mark_everyone(setup))
     print(f"\nPictures: {stem}.png, {stem}.gif")
 
 

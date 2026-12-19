@@ -40,6 +40,9 @@ EXAMPLE = (2007448, 13836)   # the corner in the GIF (match id, kick frame): Per
 # off his man if the numbers improve, which is how the rules came about
 NO_RULES = dict(keep_pairs=False, cover_runs=False)
 
+# the simple answer to free attackers: give every one of them a marker. is the planner any better than that?
+MARK_EVERYONE = "mark everyone"
+
 
 def read_matches(cache: str | None = None):
     """Everything the rest needs from the 20 matches, as one dict of tables."""
@@ -91,7 +94,7 @@ def fit_models(tables: dict) -> tuple[Planner, pd.DataFrame]:
 def plan_corner(job: tuple) -> dict:
     """Plan one corner with the team's own split of markers and zonal players, and compare it with what they did."""
     planner, corner_id, setup, rules, landing = job
-    plan = planner.plan(setup, replace(own_split(setup), **rules))
+    plan = planner.mark_everyone(setup) if rules == MARK_EVERYONE else planner.plan(setup, replace(own_split(setup), **rules))
     outside = validate.outside_check(setup, plan.defenders, landing, seed=zlib.crc32(corner_id.encode()))
     d, before, after = plan.defenders, plan.goals_actual, plan.goals_plan
     moving = d[d.role.isin(["man", "zonal", "cover"])]
@@ -131,18 +134,21 @@ def summarise(rows: list[dict]) -> dict:
                 split=[float(pc[c].median()) for c in ("man", "zonal", "cover")])
 
 
-def readme_table(with_rules: dict, no_rules: dict) -> str:
+def readme_table(with_rules: dict, no_rules: dict, everyone: dict) -> str:
     """Table 1 of the README."""
     n_of = lambda n, k: f"{n} of {k} (1 in {k / n:.0f})" if n else f"0 of {k}"
     pct = lambda v: f"{v:.0%}"
-    w, b = with_rules, no_rules
+    shaw = lambda r, zone: f"{r['outside_check'][zone]['plan_change']:+.1%}".replace("-", "−")
+    w, b, e = with_rules, no_rules, everyone
     return "\n".join([
-        f"| Median over {w['corners']} corners | Real set-up | Optimiser alone | Planner |", "|---|---|---|---|",
-        f"| Attackers left free* | {n_of(w['loose_team'], w['runners'])} | {n_of(b['loose_plan'], b['runners'])} | **{n_of(w['loose_plan'], w['runners'])}** |",
-        f"| Corners where a marked man is let go | – | {pct(b['corners_with_let_go'])} | **{pct(w['corners_with_let_go'])}** |",
-        f"| Area the attack reaches first (by value) | {pct(w['control_team'][0])} | {pct(b['control_plan'][0])} | **{pct(w['control_plan'][0])}** |",
-        f"| Danger index, against the real set-up | 100% | {pct(1 - b['danger_cut'][0])} | **{pct(1 - w['danger_cut'][0])}** |", "",
-        f"*Of the attackers within 20 m of goal: no outfield defender of his own within {LOOSE:.0f} m.", ""])
+        f"| Over {w['corners']} corners | Real set-up | Optimiser alone | A marker for everyone | Planner |", "|---|---|---|---|---|",
+        f"| Attackers left free* | {n_of(w['loose_team'], w['runners'])} | {n_of(b['loose_plan'], b['runners'])} | {n_of(e['loose_plan'], e['runners'])} | **{n_of(w['loose_plan'], w['runners'])}** |",
+        f"| Corners where a marked man is let go | – | {pct(b['corners_with_let_go'])} | {pct(e['corners_with_let_go'])} | **{pct(w['corners_with_let_go'])}** |",
+        f"| Danger index (median) | 100% | {pct(1 - b['danger_cut'][0])} | {pct(1 - e['danger_cut'][0])} | **{pct(1 - w['danger_cut'][0])}** |",
+        f"| Attack's control of the box† | – | {shaw(b, 'penalty_box')} | {shaw(e, 'penalty_box')} | **{shaw(w, 'penalty_box')}** |",
+        f"| Attack's control of the six-yard box† | – | {shaw(b, 'six_yard_box')} | {shaw(e, 'six_yard_box')} | **{shaw(w, 'six_yard_box')}** |", "",
+        f"*Of the attackers within 20 m of goal: no outfield defender of his own within {LOOSE:.0f} m. "
+        "†Laurie Shaw's pitch control, change against the real set-up.", ""])
 
 
 def setup_measures_at_kick(planner: Planner, tables: dict) -> pd.DataFrame:
@@ -261,7 +267,7 @@ def main():
     # for the outside check: where the first touches of all the *other* corners landed
     cells = M.TouchMap._cells(touches[["touch_x", "touch_y"]].values)
     landing = {c: np.bincount(cells[(touches.corner_id != c).values], minlength=len(M.GRID)) for c in corner_ids}
-    for name, rules in (("planner", {}), ("optimiser_alone", NO_RULES)):
+    for name, rules in (("planner", {}), ("optimiser_alone", NO_RULES), ("mark_everyone", MARK_EVERYONE)):
         with ProcessPoolExecutor(args.workers) as ex:
             rows = list(ex.map(plan_corner, [(planner, c, players[players.corner_id == c], rules, landing[c]) for c in corner_ids]))
         results[name] = summarise(rows)
@@ -294,12 +300,12 @@ def main():
     with open(os.path.join(res_dir, "results.json"), "w") as fh:
         json.dump(results, fh, indent=1, default=float)
     with open(os.path.join(res_dir, "table.md"), "w") as fh:
-        fh.write(readme_table(results["planner"], results["optimiser_alone"]))
-    print("\n" + readme_table(results["planner"], results["optimiser_alone"]))
+        fh.write(readme_table(results["planner"], results["optimiser_alone"], results["mark_everyone"]))
+    print("\n" + readme_table(results["planner"], results["optimiser_alone"], results["mark_everyone"]))
 
     example = corner_list[(corner_list.match_id == EXAMPLE[0]) & (corner_list.kick_frame == EXAMPLE[1])].iloc[0]
     setup = players[players.corner_id == example.corner_id]
-    viz.corner_animation(setup, planner.plan(setup, own_split(setup)), os.path.join(fig_dir, "corner.gif"))
+    viz.corner_animation(setup, planner.plan(setup, own_split(setup)), os.path.join(fig_dir, "corner.gif"), planner.mark_everyone(setup))
     print(f"Done in {(time.time() - start) / 60:.0f} min: {os.path.relpath(fig_dir)}/corner.gif, "
           f"{os.path.relpath(res_dir)}/results.json, table.md")
 

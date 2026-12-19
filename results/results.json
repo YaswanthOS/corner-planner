@@ -349,5 +349,102 @@
     "beats_placebo": 0.875
    }
   }
+ },
+ "mark_everyone": {
+  "corners": 88,
+  "runners": 560,
+  "loose_team": 146,
+  "loose_plan": 0,
+  "corners_with_loose_team": 0.7272727272727273,
+  "corners_with_loose_plan": 0.0,
+  "tightly_marked": 304,
+  "let_go": 0,
+  "corners_with_let_go": 0.0,
+  "danger_cut": [
+   -0.02,
+   -0.076,
+   0.025
+  ],
+  "control_team": [
+   0.387,
+   0.346,
+   0.436
+  ],
+  "control_plan": [
+   0.36,
+   0.337,
+   0.384
+  ],
+  "free_team": [
+   3.2,
+   1.912,
+   4.316
+  ],
+  "free_plan": [
+   0.208,
+   0.0,
+   0.606
+  ],
+  "no_worse": 0.2840909090909091,
+  "worst_danger": 0.4046292396608777,
+  "worst_control": 0.10657154447250505,
+  "worst_free": 0.0,
+  "move": [
+   1.971,
+   0.878,
+   5.239
+  ],
+  "longest_move": [
+   10.686,
+   8.077,
+   14.592
+  ],
+  "split": [
+   8.0,
+   0.0,
+   0.0
+  ],
+  "outside_check": {
+   "first_touch_spots": {
+    "team": 0.32401175671119203,
+    "plan_change": 0.02584160691755888,
+    "plan_ci": [
+     -0.0031585782313622067,
+     0.059954141023175846
+    ],
+    "placebo_change": 0.02020823453614473,
+    "beats_placebo": 0.4772727272727273
+   },
+   "six_yard_box": {
+    "team": 0.26792032630222073,
+    "plan_change": 0.05703000056188867,
+    "plan_ci": [
+     0.0389926665417488,
+     0.07786910050015303
+    ],
+    "placebo_change": 0.034388828298220986,
+    "beats_placebo": 0.26136363636363635
+   },
+   "six_yard_line_to_penalty_spot": {
+    "team": 0.34227655219957753,
+    "plan_change": 0.08042756330121192,
+    "plan_ci": [
+     0.06369173301795304,
+     0.09457270035920681
+    ],
+    "placebo_change": 0.06485609602720555,
+    "beats_placebo": 0.3522727272727273
+   },
+   "penalty_box": {
+    "team": 0.36290849240602163,
+    "plan_change": 0.06390437092997825,
+    "plan_ci": [
+     0.026268681405949283,
+     0.10392871173309529
+    ],
+    "placebo_change": 0.04522539592940267,
+    "beats_placebo": 0.4090909090909091
+   }
+  }
  }
 }
