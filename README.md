@@ -53,7 +53,7 @@ I also tested a newer search, CMA-ES, on the same goals. Annealing found the bet
 *Table 1. \*Of the attackers within 20 m of goal: no outfield defender of his own within 3 m (a man-marker counts for
 the man he marks). †Shaw's pitch control, change against the real set-up.*
 
-The simple fix for a problem like this would be to give each one the nearest defender. Then nobody is left free, but the attack
+The simple fix for a problem like this would be to give each attacker the nearest defender. Then nobody is left free, but the attack
 controls 6% *more* of the box (95% interval 3–10%). This is where the planner leaves one in eleven free instead of one in four, and
 the attack controls 5% less (2–9%). 
 
