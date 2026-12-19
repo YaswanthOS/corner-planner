@@ -53,14 +53,12 @@ I also tested a newer search, CMA-ES, on the same goals. Annealing found the bet
 *Table 1. \*Of the attackers within 20 m of goal: no outfield defender of his own within 3 m (a man-marker counts for
 the man he marks). †Shaw's pitch control, change against the real set-up.*
 
-The simple fix for free attackers is to give each one the nearest defender. Then nobody is left free, but the attack
-controls 6% *more* of the box (95% interval 3–10%). The planner leaves one in eleven free instead of one in four, and
-the attack controls 5% less (2–9%). The typical defender moves 2 m.
+The simple fix for a problem like this would be to give each one the nearest defender. Then nobody is left free, but the attack
+controls 6% *more* of the box (95% interval 3–10%). This is where the planner leaves one in eleven free instead of one in four, and
+the attack controls 5% less (2–9%). 
 
 How sure am I?
 
-- **It isn't better everywhere.** Right in front of goal the attack gets 3% more control. Pitch control also can't see a
-  marker's physical contact, so it may be harsh on man-marking.
 - **The building blocks hold up.** The value of a won ball matches the real possessions. The race picks who wins a high
   ball slightly better than "nearest player" in open play (AUC 0.68 against 0.65), and only as well at corners (0.76).
 - **Nothing predicts a shot.** With 28 shots, no measure at the kick does. So this is a planning
@@ -68,10 +66,9 @@ How sure am I?
 
 #### Conclusion
 
-The planner keeps a team's own hybrid and shows where the same players could stand. Attackers don't react to the plan
-and the data has no player heights, so a coach still has to judge it. Next, I'd like more matches, player heights and
+The planner suggests new positions for the same defenders, who typically move about 2 m, and the attack ends up controlling less of the box. Still, attackers don't react to the plan and the data has no player heights, so a coach has to judge it. Next, I'd like to add more matches, player heights and
 accurate ball heights to sharpen the danger zones, and a visual tool where a coach sets up the opponent's players and
-sees the best set-up for his squad.
+sees the best set-up for his squad. Counterfactual comparisons can also be benificial in future improvements.
 
 #### Run it
 
@@ -89,8 +86,7 @@ python tests/test_core.py                            # tests
 
 Everything is open source: one command plans any corner, and anyone can build on it. Data streams from a fixed version
 of SkillCorner's GitHub into memory. `main.py` takes 15–80 minutes and rewrites `results/results.json`, the source of
-every number here. `--man-markers 5`, `--line 4` or `--main-threat "Wales"` change the plan, and `--search-check` adds
-the CMA-ES comparison.
+every number here; `--search-check` adds the CMA-ES comparison. `--man-markers 5` changes the split. 
 
 #### Builds on
 
