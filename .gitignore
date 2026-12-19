@@ -1,0 +1,12 @@
+*.egg-info/
+__pycache__/
+*.pyc
+.venv/
+*.parquet
+*.csv
+*.jsonl
+*.zip
+out/
+!figures/
+.DS_Store
+video/

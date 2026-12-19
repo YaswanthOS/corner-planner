@@ -1,0 +1,7 @@
+{
+ "corners": 88,
+ "annealing_better": 73,
+ "tie": 2,
+ "cmaes_better": 13,
+ "median_gap": 0.0367
+}
